@@ -16,14 +16,6 @@ import 'transport.dart';
 /// Which screen shows the full player for this kind of item.
 int screenFor(Item i) => i.kind == 'live' ? AppNav.live : (i.kind == 'movie' ? AppNav.movies : AppNav.shows);
 
-/// Closing a mini player: back to the full player, paused (not stopped).
-Future<void> dockToFullPlayer() async {
-  final cur = Services.playback.current.value;
-  await Services.playback.player.pause();
-  if (PopOut.active.value) await PopOut.exit();
-  if (cur != null) AppNav.index.value = screenFor(cur);
-}
-
 /// The auto-float switch (same as Settings > Float when I switch to another app), as a button
 /// on the full player and on the mini player. Mango when on.
 class AutoFloatToggle extends StatelessWidget {
@@ -156,20 +148,40 @@ class PopOut {
       _saved = await windowManager.getBounds();
       slim.value = false; // floating always starts with the video showing
       active.value = true;
-      await windowManager.setTitleBarStyle(TitleBarStyle.hidden, windowButtonVisibility: false);
-      await windowManager.setMinimumSize(const Size(256, 144));
-      await windowManager.setSize(const Size(480, 270));
-      await windowManager.setAlignment(Alignment.bottomRight);
-      await windowManager.setAspectRatio(16 / 9);
-      await windowManager.setAlwaysOnTop(true);
-      try {
-        await windowManager.setVisibleOnAllWorkspaces(true);
-      } catch (_) {}
-      debugPrint('[mini] popped out');
+      // Shrink first, then hide the title bar. On the Mac, every change to the window's size
+      // waits for Flutter to draw a frame at the new size (up to a second each, then Flutter
+      // gives up with "Resize timed out"). Hiding the title bar while the window was still full
+      // size meant one of those waits was for a full-size frame.
+      await _steps('popped out', [
+        ('min size', () => windowManager.setMinimumSize(const Size(256, 144))),
+        ('size', () => windowManager.setSize(const Size(480, 270))),
+        ('corner', () => windowManager.setAlignment(Alignment.bottomRight)),
+        ('title bar', () => windowManager.setTitleBarStyle(TitleBarStyle.hidden, windowButtonVisibility: false)),
+        ('shape', () => windowManager.setAspectRatio(16 / 9)),
+        ('on top', () => windowManager.setAlwaysOnTop(true)),
+        ('all spaces', () async {
+          try {
+            await windowManager.setVisibleOnAllWorkspaces(true);
+          } catch (_) {}
+        }),
+      ]);
     } catch (e) {
       debugPrint('[mini] pop-out failed: $e');
       await exit();
     }
+  }
+
+  /// Runs window changes in order and logs how long each one took, so a slow pop-out or
+  /// restore names the step that was slow.
+  static Future<void> _steps(String what, List<(String, Future<void> Function())> steps) async {
+    final all = Stopwatch()..start();
+    final took = <String>[];
+    for (final (name, step) in steps) {
+      final t = Stopwatch()..start();
+      await step();
+      took.add('$name ${t.elapsedMilliseconds}');
+    }
+    debugPrint('[mini] $what in ${all.elapsedMilliseconds} ms (${took.join(', ')})');
   }
 
   /// Floating window -> full app, on the screen that shows this video (not the mini card).
@@ -179,25 +191,39 @@ class PopOut {
     if (cur != null) AppNav.index.value = screenFor(cur);
   }
 
+  static bool _leaving = false;
+
   static Future<void> exit() async {
-    if (!active.value) return;
-    active.value = false;
+    if (!active.value || _leaving) return;
+    _leaving = true;
     slim.value = false;
+    final s = _saved;
     try {
-      await windowManager.setAlwaysOnTop(false);
-      try {
-        await windowManager.setVisibleOnAllWorkspaces(false);
-      } catch (_) {}
-      await windowManager.setAspectRatio(0);
-      await windowManager.setTitleBarStyle(TitleBarStyle.normal);
-      await windowManager.setMinimumSize(const Size(960, 600));
-      final s = _saved;
-      if (s != null) await windowManager.setBounds(s);
-      await windowManager.focus();
-      debugPrint('[mini] restored');
+      // The window grows back to its saved size in one step, with the video filling it, and the
+      // app's screens appear once it's full size. Before, the screens switched first and were
+      // drawn into the small window, and raising the minimum size grew the window once and
+      // restoring the saved size grew it again: a second or two of a squeezed app.
+      await _steps('restored', [
+        ('shape', () => windowManager.setAspectRatio(0)),
+        ('on top', () => windowManager.setAlwaysOnTop(false)),
+        ('all spaces', () async {
+          try {
+            await windowManager.setVisibleOnAllWorkspaces(false);
+          } catch (_) {}
+        }),
+        if (s != null) ('size', () => windowManager.setBounds(s)),
+        ('title bar', () => windowManager.setTitleBarStyle(TitleBarStyle.normal)),
+        ('min size', () => windowManager.setMinimumSize(const Size(960, 600))),
+      ]);
     } catch (e) {
       debugPrint('[mini] restore failed: $e');
+    } finally {
+      active.value = false;
+      _leaving = false;
     }
+    try {
+      await windowManager.focus();
+    } catch (_) {}
   }
 }
 
@@ -289,7 +315,6 @@ class _MiniLayerState extends State<_MiniLayer> {
   }
   Offset? _pos;
   bool _dragging = false;
-  bool _hover = false;
   bool _controlsUp = false;
   bool _fading = false;
   Timer? _fadeT;
@@ -300,7 +325,6 @@ class _MiniLayerState extends State<_MiniLayer> {
     _fadeT?.cancel();
     _hideT?.cancel();
     setState(() {
-      _hover = true;
       _controlsUp = true;
       _fading = false;
     });
@@ -308,7 +332,6 @@ class _MiniLayerState extends State<_MiniLayer> {
 
   /// They stay 10 seconds after the mouse leaves, fading over the last 1.5.
   void _hoverOff() {
-    setState(() => _hover = false);
     _fadeT?.cancel();
     _hideT?.cancel();
     _fadeT = Timer(const Duration(milliseconds: 8500), () {
@@ -342,12 +365,6 @@ class _MiniLayerState extends State<_MiniLayer> {
         onPressed: onTap,
         icon: Icon(icon, color: BMColors.controls, size: 20),
       );
-
-  void _seek(int secs) {
-    final pl = Services.playback.player;
-    final t = pl.state.position + Duration(seconds: secs);
-    pl.seek(t < Duration.zero ? Duration.zero : t);
-  }
 
   bool _entering = false;
   final _numCtrl = TextEditingController();

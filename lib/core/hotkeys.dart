@@ -183,10 +183,6 @@ class Hotkeys {
     return v;
   }
 
-  /// The plain key for an action (older callers).
-  static LogicalKeyboardKey keyFor(HK a) =>
-      LogicalKeyboardKey.findKeyByKeyId(bindingFor(a) & ~shiftBit) ?? LogicalKeyboardKey.space;
-
   static bool isModifier(LogicalKeyboardKey k) => _modifiers.contains(k);
 
   /// What the favorite star and its shortcut work on: live channels and movies.

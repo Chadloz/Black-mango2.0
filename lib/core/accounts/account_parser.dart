@@ -53,7 +53,7 @@ String plainText(String s) {
   return b.toString();
 }
 
-/// The end of a MAC for account names: 00:1A:79:10:E0:67 -> E0:67.
+/// The end of a MAC for account names: 00:1A:79:12:AB:CD -> AB:CD.
 String macTail(String mac) {
   final parts = mac.toUpperCase().split(RegExp(r'[:-]'));
   return parts.length >= 2 ? '${parts[parts.length - 2]}:${parts.last}' : mac;
@@ -186,7 +186,7 @@ ParsedAccount parseAccountText(String raw) {
   if (p.username.isEmpty && ok(lu)) p.username = lu!;
   if (p.password.isEmpty && ok(lp)) p.password = lp!;
   if (p.server.isEmpty && ok(lh)) p.server = normalizeServer(lh!);
-  if (p.mac.isEmpty && ok(lm) && RegExp(r'^[0-9A-Fa-f:]{17}$').hasMatch(lm!)) p.mac = lm!.toUpperCase();
+  if (p.mac.isEmpty && ok(lm) && RegExp(r'^[0-9A-Fa-f:]{17}$').hasMatch(lm!)) p.mac = lm.toUpperCase();
   if (p.mac.isNotEmpty) {
     p.macs.add(p.mac);
     return _stalker(p, links);

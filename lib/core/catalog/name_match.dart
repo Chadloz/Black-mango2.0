@@ -1,6 +1,7 @@
 /// Normalizes channel names so the same channel matches across providers.
 /// "US: CNN HD", "USA | CNN", and "CNN (FHD)" all become "cnn".
 /// Words that make it a different channel (east, west, 2...) are kept.
+library;
 
 final _prefixRe = RegExp(r'^\s*[\[\(]?[a-z]{2,5}(-[a-z]{2})?[\]\)]?\s*[|:\-]\s*', caseSensitive: false);
 final _tagRe = RegExp(

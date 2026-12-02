@@ -32,8 +32,12 @@ works in the app people already have. New decorations need an app update first.
 Make the line with the tool, so the code itself never goes in the public repo:
 
 ```bash
-python3 tool/giveaway_code.py MANGOGIFT thanksgiving-2026 2026-11-20 2026-11-22
+python3 tool/giveaway_code.py random thanksgiving-2026 2026-11-20 2026-11-22
 ```
+
+`random` makes a code like `MANGO 7KQ4 X9PT RW2M`. A code you pick yourself needs at least 12
+letters or numbers: the hash in the public feed can be checked against guesses, so short or common
+codes aren't secret.
 
 Paste the line it prints into the `drops` list, push, then hand out the code. People type it in
 Settings > Skins > Redeem a code while the window is open. Codes ignore capitals and spaces.

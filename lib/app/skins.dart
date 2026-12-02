@@ -547,7 +547,7 @@ class Skins {
   }
 }
 
-/// A holiday pack file (assets/packs/<id>.json, or carried by the drop feed): a name, the
+/// A holiday pack file (`assets/packs/<id>.json`, or carried by the drop feed): a name, the
 /// built-in decorations, logo and title font it uses, and its skins' colors. Everything named
 /// must already be in the app; anything it doesn't know is left out (an older app shows the
 /// colors without the newer decorations).
@@ -606,17 +606,42 @@ class SkinCode {
   static const prefix = 'BMSKIN1:';
   static final _re = RegExp(r'BMSKIN1:([A-Za-z0-9_\-=]+)');
 
+  // A real code is a few hundred characters. Codes come from other people, so one that's huge,
+  // or that unpacks to something huge (a "zip bomb"), is turned away instead of filling memory.
+  static const _maxCode = 20000; // characters
+  static const _maxUnpacked = 200000; // bytes
+
   static String encode(Skin s) => prefix + base64Url.encode(gzip.encode(utf8.encode(jsonEncode(s.toJson()))));
 
-  /// The first skin code in [text], as a new skin of yours (not saved yet). Null if there isn't one.
+  /// The first skin code in [text], as a new skin of yours (not saved yet). Null if there isn't
+  /// one, or it's damaged or oversized.
   static Skin? find(String text) {
     final m = _re.firstMatch(text);
-    if (m == null) return null;
+    if (m == null || m.group(1)!.length > _maxCode) return null;
     try {
-      final text = utf8.decode(gzip.decode(base64Url.decode(base64Url.normalize(m.group(1)!))));
-      return Skin.fromJson(jsonDecode(text), id: Skins.newId());
+      final out = _Capped(_maxUnpacked);
+      gzip.decoder.startChunkedConversion(out)
+        ..add(base64Url.decode(base64Url.normalize(m.group(1)!)))
+        ..close();
+      return Skin.fromJson(jsonDecode(utf8.decode(out.bytes)), id: Skins.newId());
     } catch (_) {
       return null;
     }
   }
+}
+
+/// Collects unpacked bytes and stops with an error once there are more than [limit].
+class _Capped implements Sink<List<int>> {
+  _Capped(this.limit);
+  final int limit;
+  final bytes = <int>[];
+
+  @override
+  void add(List<int> chunk) {
+    if (bytes.length + chunk.length > limit) throw const FormatException('Skin code unpacks too big');
+    bytes.addAll(chunk);
+  }
+
+  @override
+  void close() {}
 }

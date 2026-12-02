@@ -250,7 +250,7 @@ class _AddAccountDialogState extends State<AddAccountDialog> {
     }
   }
 
-  /// One Stalker account per MAC, named like "amster9216.pro · E0:67", then loaded one after another.
+  /// One Stalker account per MAC, named like "portal.example · AB:CD", then loaded one after another.
   Future<void> _saveEach(String baseName, String server, List<String> macs) async {
     final ids = <(String, String)>[];
     try {

@@ -36,7 +36,6 @@ class _BMControlsState extends State<BMControls> {
   final _focus = FocusNode();
   final _subs = <StreamSubscription>[];
   bool _visible = true;
-  bool _playing = false;
   double? _drag; // seek position while dragging, in ms
   Timer? _hide;
 
@@ -46,10 +45,9 @@ class _BMControlsState extends State<BMControls> {
   @override
   void initState() {
     super.initState();
-    _playing = _p.state.playing;
-    _subs.add(_p.stream.playing.listen((v) {
+    _subs.add(_p.stream.playing.listen((_) {
       if (!mounted) return;
-      setState(() => _playing = v);
+      setState(() {}); // redraw the play/pause button
       _kick();
     }));
     _kick();

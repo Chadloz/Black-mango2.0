@@ -8,7 +8,9 @@ it keeps on your computer, how updates are protected, and how to report a proble
 - **Your IPTV providers**, using the accounts you add. Streams, channel lists, channel logos and
   TV guides come from them (logos and streams can sit on other servers the provider points to).
 - **Free channel lists you choose to add** (Add Account > Free channels): public lists such as
-  iptv-org, Free-TV and APSATTV, and the streams and logos those lists point to.
+  iptv-org, Free-TV, APSATTV and lists generated on GitHub (Pluto TV, Samsung TV Plus, Roku,
+  Tubi), and the streams and logos those lists point to. Lists you've added refresh themselves
+  about once a day while the app is open.
 - **GitHub**, to check for app updates and holiday skin drops
   (`raw.githubusercontent.com/Chadloz/Black-mango2.0/updates/...`).
 
@@ -22,6 +24,9 @@ Nothing else. No ads, no analytics, no accounts with us, and nothing is sent abo
   Keychain because the app isn't Apple-signed yet, which made macOS ask for your password over
   and over. Encrypted storage comes back once the app is signed.)
 - **Backups include your logins** so a restore works. Keep backup files private.
+- A log of what the app is doing (the last 3,000 lines, in memory only; Settings can copy it).
+  Logins are hidden as each line is recorded: the parts of a link that can carry a login, login
+  values such as username= and token=, and all but the end of MAC addresses.
 - A local relay on `127.0.0.1` (a random port, only while the app is open) that hands live
   channels to the video player. It answers only the player on your own computer: links are random
   and unguessable, and requests from web pages are refused.
@@ -45,8 +50,10 @@ Nothing else. No ads, no analytics, no accounts with us, and nothing is sent abo
 ## Streams
 
 Like every video player, Black Mango decodes video from sources it doesn't control. It plays them
-with mpv (libmpv), kept up to date; the player never hands links to other programs such as
-yt-dlp, and "Open in VLC" only passes real stream links.
+with mpv (libmpv) and FFmpeg, as shipped by the media_kit package. Honestly stated: on Windows that
+package still ships an mpv build from October 2024, so it's missing about two years of fixes.
+Moving Windows to a newer build is on our list; it needs careful testing first. The player never
+hands links to other programs such as yt-dlp, and "Open in VLC" only passes real stream links.
 
 ## Reporting a problem
 

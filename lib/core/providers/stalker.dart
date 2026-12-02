@@ -116,9 +116,6 @@ Map<String, dynamic> stalkerExtra(String? extra) {
   }
 }
 
-/// The portal's command for a channel, movie, or season, saved in the item's extra info.
-String stalkerCmd(String? extra) => '${stalkerExtra(extra)['cmd'] ?? ''}';
-
 /// Channel logos can be full links, server paths, or bare file names.
 String stalkerLogo(String logo, String api) {
   final l = logo.trim();
@@ -265,7 +262,7 @@ class StalkerClient {
 
   Future<void> _doLogin() async {
     final saved = api;
-    final tries = [if (saved != null) saved, ...candidates.where((c) => c != saved)];
+    final tries = [?saved, ...candidates.where((c) => c != saved)];
     BMError? lastErr;
     for (final a in tries) {
       try {
@@ -521,7 +518,7 @@ class StalkerClient {
   ///
   /// Some portals list a ready-made link (with an old token) as a channel's command. Handing that
   /// to create_link comes back with an empty channel number, which their server rejects. For
-  /// those, ask by channel number instead ("ffmpeg http://localhost/ch/<id>_"), which they answer
+  /// those, ask by channel number instead (`ffmpeg http://localhost/ch/<id>_`), which they answer
   /// properly. Any link that still comes back without a channel number gets that second try too.
   Future<String> liveLink(String cmd, {String channelId = ''}) async {
     final byNumber = channelId.isEmpty ? null : 'ffmpeg http://localhost/ch/${channelId}_';
@@ -648,7 +645,7 @@ class StalkerClient {
   /// The portal's own search (all its titles, not just what's cached). Up to 10 pages.
   Future<List<Map>> vodSearch(String kind, String query) async {
     final out = <Map>[];
-    await _pages({'type': kind, 'action': 'get_ordered_list', 'search': query}, (rows, _, __) async => out.addAll(rows),
+    await _pages({'type': kind, 'action': 'get_ordered_list', 'search': query}, (rows, _, _) async => out.addAll(rows),
         maxPages: 10);
     return out;
   }
@@ -657,7 +654,7 @@ class StalkerClient {
   Future<List<Map>> seasons(String showId) async {
     final out = <Map>[];
     await _pages({'type': 'series', 'action': 'get_ordered_list', 'movie_id': showId, 'season_id': '0', 'episode_id': '0'},
-        (rows, _, __) async => out.addAll(rows));
+        (rows, _, _) async => out.addAll(rows));
     return out;
   }
 

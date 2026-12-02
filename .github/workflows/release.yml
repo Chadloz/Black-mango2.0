@@ -67,7 +67,10 @@ jobs:
 
   macos:
     needs: windows
-    runs-on: macos-14
+    # Pinned on purpose. GitHub retires old Mac images: macos-14 went away on November 2, 2026,
+    # and test build 8's release stopped there ("configuration not supported"). When GitHub
+    # announces this one's retirement, move to the next number (docs/DECISIONS.md, Releases).
+    runs-on: macos-26
     # The signing keys are used in this job. With a protection rule on the "release" environment
     # (repo Settings > Environments), it waits for Chad to approve before it can use them.
     environment: release
@@ -155,7 +158,11 @@ jobs:
           umask 077
           printf '%s\n' "$WINSPARKLE_DSA_PRIVATE_KEY" > "$RUNNER_TEMP/dsa_priv.pem"
           EXE="dist/Black-Mango-${{ steps.v.outputs.ver }}-Setup.exe"
-          SIG=$(openssl dgst -sha1 -binary < "$EXE" | openssl dgst -sha1 -sign "$RUNNER_TEMP/dsa_priv.pem" | openssl enc -base64 -A)
+          # OpenSSL 3, the version this signing was tested with: the macos-26 machine's default
+          # "openssl" is OpenSSL 4. Falls back to the default if the image ever drops version 3.
+          OSSL=/opt/homebrew/opt/openssl@3/bin/openssl
+          [ -x "$OSSL" ] || OSSL=openssl
+          SIG=$("$OSSL" dgst -sha1 -binary < "$EXE" | "$OSSL" dgst -sha1 -sign "$RUNNER_TEMP/dsa_priv.pem" | "$OSSL" enc -base64 -A)
           rm -f "$RUNNER_TEMP/dsa_priv.pem"
           if [ -z "$SIG" ]; then echo "::error::Could not sign the Windows installer."; exit 1; fi
           echo "sig=$SIG" >> "$GITHUB_OUTPUT"

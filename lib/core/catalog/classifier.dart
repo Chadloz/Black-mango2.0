@@ -1,5 +1,6 @@
 /// Turns messy provider categories into broad genre, country, and language.
 /// Example: "PL | DZIECI" -> Kids, Poland, Polish.
+library;
 
 class Classified {
   final String genre;

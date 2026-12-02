@@ -30,16 +30,6 @@ const _langOptions = [
   ('hi,hin', 'Hindi'),
 ];
 
-const _shortcuts = [
-  ('Space', 'Play / pause'),
-  ('← →', 'Back / forward 10 seconds'),
-  ('↑ ↓', 'Volume'),
-  ('F', 'Fullscreen'),
-  ('M', 'Mute'),
-  ('Esc', 'Exit fullscreen'),
-  ('Double-click', 'Fullscreen'),
-];
-
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -504,18 +494,5 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onChanged: (v) {
           if (v != null) on(v);
         },
-      );
-
-  Widget _shortcut(String key, String what) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 110,
-              child: Text(key, style: TextStyle(fontFamily: BMFonts.mono, fontSize: 13, color: BMColors.mango)),
-            ),
-            Text(what, style: TextStyle(color: BMColors.text, fontSize: 14)),
-          ],
-        ),
       );
 }

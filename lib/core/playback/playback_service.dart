@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'track_memory.dart';
 import 'vod_failover.dart';
 import 'ts_relay.dart';
@@ -231,11 +230,10 @@ class PlaybackService {
         ].join(','),
       );
       await _setP(np, 'demuxer-lavf-o', '');
-      // Live .ts: look longer before deciding which tracks exist, so audio that is
-      // announced late isn't missed (VLC is more patient here). Stops early when done.
-      const deep = false; // tried for a silent channel; didn't help and slowed some starts
-      await _setP(np, 'demuxer-lavf-probesize', deep ? '20000000' : '5000000');
-      await _setP(np, 'demuxer-lavf-analyzeduration', deep ? '10' : '0');
+      // Live .ts: how much to read before deciding which tracks exist. Looking longer (20 MB,
+      // 10 s, more like VLC) was tried for a silent channel; it didn't help and slowed some starts.
+      await _setP(np, 'demuxer-lavf-probesize', '5000000');
+      await _setP(np, 'demuxer-lavf-analyzeduration', '0');
     } else {
       // HLS and redirect links: FFmpeg's reused connections fail on many CDNs,
       // so use a fresh connection per segment and retry segments instead.
@@ -909,20 +907,6 @@ class PlaybackService {
     final pos = player.state.position;
     if (pos < const Duration(seconds: 5)) return;
     await h.record(cur, position: pos, duration: player.state.duration);
-  }
-
-  /// Jumps to the saved spot once the new file reports its length.
-  Future<void> _seekWhenReady(Item item, Duration at) async {
-    await Future.delayed(const Duration(milliseconds: 800));
-    for (var i = 0; i < 60; i++) {
-      if (current.value?.id != item.id) return;
-      if (player.state.duration > Duration.zero) {
-        await player.seek(at);
-        debugPrint('[playback] resumed at ${at.inSeconds}s');
-        return;
-      }
-      await Future.delayed(const Duration(milliseconds: 300));
-    }
   }
 
   /// App-level backup reconnect for live streams, throttled like 1.x.
