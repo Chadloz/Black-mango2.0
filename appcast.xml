@@ -3,6 +3,77 @@
   <channel>
     <title>Black Mango</title>
     <item>
+      <title>Black Mango 2.0.0-beta.10 for Windows</title>
+      <pubDate>Sat, 19 Dec 2026 01:21:43 +0000</pubDate>
+      <sparkle:version>2.0.0+9</sparkle:version>
+      <sparkle:shortVersionString>2.0.0-beta.10</sparkle:shortVersionString>
+      <description><![CDATA[<h2>Black Mango 2.0, test build 10</h2>
+<p>The last test build before 2.0: more free channels that play, a clearer Accounts screen, a way to give the video the whole window, and the New Year&#x27;s skins.</p>
+<h3>Free channels</h3>
+<ul>
+<li><b>About 1 in 20 IPTV-Org channels came with instructions</b> for the player: say you&#x27;re a web browser, or say which website sent you. Black Mango ignored them, and some servers refuse a player that doesn&#x27;t follow them. It follows them now. In a test of 30 such channels, 8 only played this way.</li>
+<li><b>More backups for IPTV-Org channels.</b> IPTV-Org keeps several links for some channels, but its lists carry only one, even when that one has stopped working. When an IPTV-Org channel fails, Black Mango now tries IPTV-Org&#x27;s other links for it before moving to another account. Press TV is the one that showed it: its listed link is dead, and a working one was in IPTV-Org&#x27;s files.</li>
+<li><b>A refusal goes straight to a backup.</b> When a server refuses a channel (error 401, 403 on a free channel, or 407), Black Mango no longer asks again a few times first.</li>
+<li>Links with a space in them (some LG Channels US channels) play now.</li>
+<li>When one channel from a list was found dead, every channel from that list could be skipped for a while. Only that channel is skipped now.</li>
+<li>If you added IPTV-Org lists before this build, press Reload on them once (or Reload all) so their channels pick up the new information. Otherwise it happens by itself within a day.</li>
+</ul>
+<h3>Accounts</h3>
+<ul>
+<li><b>A failed reload says so on the account&#x27;s card</b>, in red, until a reload works: when it failed and why. Before, the card kept looking fine, and only the pop-up said it failed. Your saved channels are kept either way.</li>
+<li>Odd error numbers are explained. &quot;Server answered 512&quot; now reads: the provider refused it, that&#x27;s on their side, and the account may be blocked, expired or paused.</li>
+</ul>
+<h3>More room for the video</h3>
+<ul>
+<li><b>Fold the list away.</b> While something plays on Movies, Shows or Live TV, a tab at the top of the line between the list and the video folds the list away, and the video gets the whole width. Click the slim strip it leaves to bring the list back, at the width it had. It never folds by itself, and dragging the line to resize it works as before.</li>
+</ul>
+<h3>New Year&#x27;s</h3>
+<ul>
+<li><b>New Year 2027 skins</b>: Midnight &amp; Gold, Champagne and Silver Countdown. The mango wears 2027 party glasses, fireworks burst behind your lists, confetti drifts down, a bottle of champagne pops in the top bar under a garland of gold stars, and adding an account gets a party popper. Open Black Mango any day from December 26 through January 7 to collect them.</li>
+</ul>
+<h3>For testers</h3>
+<ul>
+<li>Play an IPTV-Org channel that used to fail (Press TV on IPTV-Org News or IPTV-Org (All)). The log line &quot;[playback] failover: ... -&gt; another IPTV-Org link&quot; shows the new backups at work.</li>
+</ul>]]></description>
+      <enclosure url="https://github.com/Chadloz/Black-mango2.0/releases/download/v2.0.0-beta.10/Black-Mango-2.0.0-beta.10-Setup.exe" length="28868346" type="application/octet-stream" sparkle:os="windows" sparkle:version="2.0.0+9" sparkle:shortVersionString="2.0.0-beta.10" sparkle:installerArguments="/SILENT /SP- /SUPPRESSMSGBOXES /NORESTART" sparkle:dsaSignature="MD0CHQCpkiFi4d0m1VELU1MpHsH2wIvQqWfktnyYcYabAhxsxyuBMyCWxb8s/8vwSbUqYZ9HrsfZW2GDIxp1"/>
+    </item>
+    <item>
+      <title>Black Mango 2.0.0-beta.10</title>
+      <pubDate>Sat, 19 Dec 2026 01:21:43 +0000</pubDate>
+      <sparkle:version>9</sparkle:version>
+      <sparkle:shortVersionString>2.0.0-beta.10</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>Black Mango 2.0, test build 10</h2>
+<p>The last test build before 2.0: more free channels that play, a clearer Accounts screen, a way to give the video the whole window, and the New Year&#x27;s skins.</p>
+<h3>Free channels</h3>
+<ul>
+<li><b>About 1 in 20 IPTV-Org channels came with instructions</b> for the player: say you&#x27;re a web browser, or say which website sent you. Black Mango ignored them, and some servers refuse a player that doesn&#x27;t follow them. It follows them now. In a test of 30 such channels, 8 only played this way.</li>
+<li><b>More backups for IPTV-Org channels.</b> IPTV-Org keeps several links for some channels, but its lists carry only one, even when that one has stopped working. When an IPTV-Org channel fails, Black Mango now tries IPTV-Org&#x27;s other links for it before moving to another account. Press TV is the one that showed it: its listed link is dead, and a working one was in IPTV-Org&#x27;s files.</li>
+<li><b>A refusal goes straight to a backup.</b> When a server refuses a channel (error 401, 403 on a free channel, or 407), Black Mango no longer asks again a few times first.</li>
+<li>Links with a space in them (some LG Channels US channels) play now.</li>
+<li>When one channel from a list was found dead, every channel from that list could be skipped for a while. Only that channel is skipped now.</li>
+<li>If you added IPTV-Org lists before this build, press Reload on them once (or Reload all) so their channels pick up the new information. Otherwise it happens by itself within a day.</li>
+</ul>
+<h3>Accounts</h3>
+<ul>
+<li><b>A failed reload says so on the account&#x27;s card</b>, in red, until a reload works: when it failed and why. Before, the card kept looking fine, and only the pop-up said it failed. Your saved channels are kept either way.</li>
+<li>Odd error numbers are explained. &quot;Server answered 512&quot; now reads: the provider refused it, that&#x27;s on their side, and the account may be blocked, expired or paused.</li>
+</ul>
+<h3>More room for the video</h3>
+<ul>
+<li><b>Fold the list away.</b> While something plays on Movies, Shows or Live TV, a tab at the top of the line between the list and the video folds the list away, and the video gets the whole width. Click the slim strip it leaves to bring the list back, at the width it had. It never folds by itself, and dragging the line to resize it works as before.</li>
+</ul>
+<h3>New Year&#x27;s</h3>
+<ul>
+<li><b>New Year 2027 skins</b>: Midnight &amp; Gold, Champagne and Silver Countdown. The mango wears 2027 party glasses, fireworks burst behind your lists, confetti drifts down, a bottle of champagne pops in the top bar under a garland of gold stars, and adding an account gets a party popper. Open Black Mango any day from December 26 through January 7 to collect them.</li>
+</ul>
+<h3>For testers</h3>
+<ul>
+<li>Play an IPTV-Org channel that used to fail (Press TV on IPTV-Org News or IPTV-Org (All)). The log line &quot;[playback] failover: ... -&gt; another IPTV-Org link&quot; shows the new backups at work.</li>
+</ul>]]></description>
+      <enclosure url="https://github.com/Chadloz/Black-mango2.0/releases/download/v2.0.0-beta.10/Black-Mango-2.0.0-beta.10.zip" length="42490596" type="application/octet-stream" sparkle:os="macos" sparkle:edSignature="wq9Bqgz0dLytYR81N25aB1dwGSY5aAbBDDRHg7fDc79MrZSbg/WH0SHkSf6CbIaOQucg0l/44sBWyn9zR0+JDg=="/>
+    </item>
+    <item>
       <title>Black Mango 2.0.0-beta.9 for Windows</title>
       <pubDate>Wed, 02 Dec 2026 18:33:52 +0000</pubDate>
       <sparkle:version>2.0.0+8</sparkle:version>
