@@ -8,6 +8,7 @@ import 'skin_textures.dart';
 import 'skin_drops.dart';
 import '../core/widgets/thanksgiving.dart';
 import '../core/widgets/christmas.dart';
+import '../core/widgets/new_year.dart';
 import '../core/widgets/drop_reveal.dart';
 import '../core/widgets/mini_player.dart' show PopOut;
 import '../features/home/home_screen.dart';
@@ -113,6 +114,7 @@ class _ShellState extends State<Shell> {
               child: switch (Skins.skin.holiday) {
                 'thanksgiving' => const FallingLeaves(),
                 'christmas' => const Snowfall(),
+                'newyear' => const Fireworks(),
                 _ => const SizedBox.shrink(),
               },
             ),
@@ -139,6 +141,7 @@ class _ShellState extends State<Shell> {
       )),
           if (Skins.skin.halloween) const Positioned.fill(child: HalloweenDecor()),
           if (Skins.skin.holiday == 'christmas') const Positioned.fill(child: IgnorePointer(child: FrostCorners())),
+          if (Skins.skin.holiday == 'newyear') const Positioned.fill(child: IgnorePointer(child: ConfettiCorners())),
         ],
       ),
     );
@@ -153,6 +156,7 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final christmas = Skins.skin.holiday == 'christmas';
+    final newYear = Skins.skin.holiday == 'newyear';
     return Container(
       height: 72, // logo above the wordmark
       decoration: SkinTextures.panel(BMColors.surface),
@@ -168,6 +172,8 @@ class _TopBar extends StatelessWidget {
           // and the winter scene.
           if (christmas) const Positioned(top: 0, left: 0, right: 0, height: 12, child: IgnorePointer(child: SnowCap())),
           if (christmas) const Positioned(bottom: 0, left: 410, right: 0, height: 16, child: IgnorePointer(child: StringLights())),
+          // New Year's: a gold star garland along the bottom, after the logo and the scene.
+          if (newYear) const Positioned(bottom: 0, left: 410, right: 0, height: 16, child: IgnorePointer(child: StarGarland())),
         ],
       ),
     );
@@ -186,6 +192,7 @@ class _TopBar extends StatelessWidget {
           if (Skins.skin.halloween) ...[const SizedBox(width: 28), const Bats()],
           if (Skins.skin.holiday == 'thanksgiving') ...[const SizedBox(width: 24), const HarvestBar()],
           if (Skins.skin.holiday == 'christmas') ...[const SizedBox(width: 24), const WinterScene()],
+          if (Skins.skin.holiday == 'newyear') ...[const SizedBox(width: 24), const CountdownScene()],
           const Spacer(),
           Text(
             section.toUpperCase(),

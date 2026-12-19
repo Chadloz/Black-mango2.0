@@ -1,0 +1,69 @@
+{
+  "format": "black-mango-pack",
+  "version": 1,
+  "id": "newyear-2027",
+  "name": "New Year 2027",
+  "about": "Black Mango's New Year 2027 holiday pack. Decorations and logo are named sets built into the app; the colors are all here.",
+  "decorations": "newyear",
+  "logo": "newyear",
+  "skins": [
+    {
+      "id": "ny27_midnight",
+      "name": "Midnight & Gold",
+      "colors": {
+        "background": "#0A0A0F",
+        "surface": "#121219",
+        "accent": "#E8B64C",
+        "surfaceHigh": "#1A1A24",
+        "border": "#2A2A37",
+        "text": "#F6F1E4",
+        "dim": "#A8A190",
+        "controls": "#FFFFFF"
+      }
+    },
+    {
+      "id": "ny27_champagne",
+      "name": "Champagne",
+      "colors": {
+        "background": "#15110C",
+        "surface": "#1E1812",
+        "accent": "#F2D9A6",
+        "surfaceHigh": "#271F17",
+        "border": "#3A2F22",
+        "text": "#FFF6E6",
+        "dim": "#BFAE92",
+        "controls": "#FFFFFF"
+      },
+      "textures": {
+        "background": {
+          "name": "grain",
+          "strength": 0.2,
+          "size": 1.0,
+          "tint": "#F2D9A6"
+        }
+      }
+    },
+    {
+      "id": "ny27_silver",
+      "name": "Silver Countdown",
+      "colors": {
+        "background": "#0A0F1C",
+        "surface": "#111829",
+        "accent": "#D5DDEA",
+        "surfaceHigh": "#18213A",
+        "border": "#273352",
+        "text": "#EEF2F8",
+        "dim": "#95A1B7",
+        "controls": "#FFFFFF"
+      },
+      "textures": {
+        "background": {
+          "name": "metal",
+          "strength": 0.15,
+          "size": 1.0,
+          "tint": "#D5DDEA"
+        }
+      }
+    }
+  ]
+}

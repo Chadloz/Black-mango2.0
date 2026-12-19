@@ -8,6 +8,7 @@ import '../history/history_service.dart';
 import '../catalog/catalog_service.dart';
 import '../prefs.dart';
 import 'server_health.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import '../storage/database.dart';
@@ -15,6 +16,8 @@ import '../accounts/account_repository.dart';
 import '../net/fetch.dart';
 import '../catalog/details.dart';
 import '../providers/stalker.dart';
+import '../providers/m3u.dart';
+import '../catalog/iptv_org_links.dart';
 import '../startup_log.dart';
 
 /// One shared mpv player for the whole app.
@@ -29,6 +32,9 @@ class PlaybackService {
   int _busyInRow = 0; // reconnects refused with 403 (account already in use)
   final Set<String> _triedAccounts = {};
   final Set<String> _triedHosts = {}; // servers that already failed for this pick
+  final Set<String> _triedLinks = {}; // M3U links already tried for this pick (IPTV-Org backups)
+  final Map<String, bool> _freeList = {}; // account id -> one of the free channel lists
+  final Map<String, String> _listUrl = {}; // account id -> its M3U list's address
   final handedOff = ValueNotifier<bool>(false); // playing in VLC instead
   final subsVisible = ValueNotifier<bool>(false);
   double _lastVolume = 100;
@@ -270,10 +276,20 @@ class PlaybackService {
     if (!isFailover) {
       _triedAccounts.clear();
       _triedHosts.clear();
+      _triedLinks.clear();
       failoverOrigin = null;
     }
     handedOff.value = false;
     _triedAccounts.add(item.accountId);
+    if (item.url.isNotEmpty) {
+      _triedLinks.add(item.url);
+      // Which list a channel came from decides how a refusal is handled and where its backups are.
+      if (!_freeList.containsKey(item.accountId)) {
+        final a = await accounts.get(item.accountId);
+        _freeList[item.accountId] = a?.username.startsWith('pack:') ?? false;
+        _listUrl[item.accountId] = await accounts.playlistUrl(item.accountId) ?? '';
+      }
+    }
     // Found dead on this account in the last 30 minutes: go straight to a backup without asking
     // its server again (asking again only extends a lockout). No backup anywhere: try it anyway.
     if (!isFailover && item.kind == 'live' && _isDead(item) && catalog != null) {
@@ -787,6 +803,21 @@ class PlaybackService {
     // Match against the channel you picked, not the backup that just failed: a chain of backups
     // must not drift (US channel -> unlabeled copy -> another country's channel).
     final ref = failoverOrigin ?? item;
+    // IPTV-Org has more links for some channels than its lists carry: try those first.
+    final link = await _iptvOrgAlternate(ref);
+    if (link != null) {
+      _reconnectPending = false;
+      if (current.value?.id != item.id) return;
+      debugPrint('[playback] failover: ${item.name} -> another IPTV-Org link for it (${Uri.tryParse(link.url)?.host ?? '?'})');
+      failoverOrigin ??= item;
+      try {
+        await play(link, isFailover: true);
+        reconnecting.value = 'Trying another link for ${ref.name}...';
+      } catch (_) {
+        reconnecting.value = giveUpMsg;
+      }
+      return;
+    }
     final alts = await cat.failoverCandidates(ref, _triedAccounts, excludeHosts: {..._triedHosts, ...?health?.downHosts});
     _reconnectPending = false;
     if (current.value?.id != item.id) return; // you already picked something else
@@ -809,6 +840,20 @@ class PlaybackService {
     } catch (_) {
       reconnecting.value = giveUpMsg;
     }
+  }
+
+  /// The next of IPTV-Org's other links for [ref] (a channel from an IPTV-Org list), as a copy
+  /// of it that plays that link, or null when there's none left to try.
+  Future<Item?> _iptvOrgAlternate(Item ref) async {
+    if (ref.url.isEmpty || !IptvOrgLinks.isIptvOrg(_listUrl[ref.accountId] ?? '')) return null;
+    final tvg = PlayHints.of(ref.extra).tvg;
+    if (tvg.isEmpty) return null;
+    final links = await IptvOrgLinks.alternates(tvg, _triedLinks);
+    final down = health?.downHosts ?? const <String>{};
+    final usable = links.where((e) => !down.contains(Uri.tryParse(e.url)?.host ?? '')).toList();
+    if (usable.isEmpty) return null;
+    final next = usable.first;
+    return ref.copyWith(url: next.url, extra: Value(next.extra ?? ref.extra));
   }
 
   Future<void> _applyStartupPrefs() async {
@@ -939,7 +984,7 @@ class PlaybackService {
     if (was4xx && (code == 410 || (code == 407 && _stalkerKnown(item)))) {
       // Starved (the provider was sending almost no video) can clear up quickly: 10 minutes, not 30.
       final starved = code == 410 && TsRelay.starvedJustNow;
-      _deadUntil['${item.accountId}|${item.streamId}'] = DateTime.now().add(Duration(minutes: starved ? 10 : 30));
+      _deadUntil[_deadKey(item)] = DateTime.now().add(Duration(minutes: starved ? 10 : 30));
       debugPrint(starved
           ? '[playback] ${item.name}: this provider is sending almost no video for it; skipping it on this account for 10 minutes'
           : '[stalker] ${item.name} is down on this account; skipping it there for 30 minutes');
@@ -969,13 +1014,20 @@ class PlaybackService {
       final refused458 = was4xx && code == 458;
       // The server's name doesn't exist (a dead free channel, usually): retrying can't help either.
       final noServer = _lastNoServer != null && DateTime.now().difference(_lastNoServer!) < const Duration(seconds: 10);
+      // A flat refusal won't change in a few seconds either: 401 (login refused) and 407 (locked
+      // out) anywhere, and 403 on the free lists, where no account is involved, so it isn't the
+      // one-connection limit that makes a provider's 403 worth waiting out.
+      final refused = was4xx && (code == 401 || code == 407 || (code == 403 && (_freeList[item.accountId] ?? false)));
+      if (refused) debugPrint('[playback] ${item.name}: refused (HTTP $code); going to a backup');
       if (refused458) debugPrint('[playback] ${item.name}: the provider answered 458 (account in use somewhere else, or the provider is blocking this channel for now)');
       if (noServer) debugPrint("[playback] ${item.name}: its server name doesn't exist; not retrying");
-      if (refused458 || noServer || _startRetries >= (stalker ? 0 : (just403 ? 3 : 1))) {
+      if (refused458 || refused || noServer || _startRetries >= (stalker ? 0 : (just403 ? 3 : 1))) {
         _failoverOrGiveUp(
             item,
             refused458
                 ? 'The provider refused this channel (error 458). The account may be in use somewhere else, or the provider is blocking this channel for now. Try again in a minute, or pick another channel.'
+                : refused
+                ? 'The server refused this channel (error $code). Pick another channel, or try again later.'
                 : noServer
                 ? "Couldn't find this channel's server. If your internet is working, the channel's address is out of date."
                 : stalker
@@ -1059,8 +1111,14 @@ class PlaybackService {
 
   bool _stalkerKnown(Item item) => _types[item.accountId] == 'stalker';
 
-  /// Stalker stream servers expect the MAG box's identity; everyone else gets VLC's.
-  Map<String, String> _headersFor(Item item) => {'User-Agent': _stalkerKnown(item) ? stalkerUserAgent : bmUserAgent};
+  /// Stalker stream servers expect the MAG box's identity. A channel from an M3U list plays with
+  /// the list's hints when it gives them (often a web browser's identity, and the website to say
+  /// sent you: some servers refuse a player without them). Everyone else gets VLC's identity.
+  Map<String, String> _headersFor(Item item) {
+    if (_stalkerKnown(item)) return {'User-Agent': stalkerUserAgent};
+    final h = item.url.isEmpty ? PlayHints.none : PlayHints.of(item.extra);
+    return {'User-Agent': h.ua.isNotEmpty ? h.ua : bmUserAgent, if (h.ref.isNotEmpty) 'Referer': h.ref};
+  }
 
   /// Stalker live goes through the relay, which asks the portal for a fresh link on every reconnect
   /// and keeps one request per account (a new one closes the previous).
@@ -1229,7 +1287,7 @@ class PlaybackService {
       return;
     }
     debugPrint('[playback] ${item.name}: provider keeps cutting the stream; switching accounts');
-    _deadUntil['${item.accountId}|${item.streamId}'] = DateTime.now().add(const Duration(minutes: 30));
+    _deadUntil[_deadKey(item)] = DateTime.now().add(const Duration(minutes: 30));
     _note('This provider keeps cutting the stream. Switching to another account.');
     _failoverOrGiveUp(item, 'This channel keeps getting cut off. Try again later, or pick another channel.');
   }
@@ -1280,8 +1338,12 @@ class PlaybackService {
   /// Stalker channels found dead on an account ('account|stream' -> until when).
   final _deadUntil = <String, DateTime>{};
 
+  // M3U channels have no stream id, only their link: keyed by the account and stream id alone,
+  // one dead M3U channel marked every channel of its list dead.
+  String _deadKey(Item item) => '${item.accountId}|${item.streamId.isNotEmpty ? item.streamId : item.url}';
+
   bool _isDead(Item item) {
-    final until = _deadUntil['${item.accountId}|${item.streamId}'];
+    final until = _deadUntil[_deadKey(item)];
     return until != null && DateTime.now().isBefore(until);
   }
 

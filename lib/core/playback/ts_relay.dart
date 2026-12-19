@@ -199,7 +199,7 @@ class TsRelay {
         if (closed) return null;
         try {
           final up = await client.getUrl(u);
-          for (final h in const ['user-agent', 'accept']) {
+          for (final h in const ['user-agent', 'accept', 'referer']) {
             final v = req.headers.value(h);
             if (v != null) up.headers.set(h, v);
           }
@@ -259,7 +259,8 @@ class TsRelay {
         }
       }
       final up = await client.getUrl(Uri.parse(target));
-      for (final h in const ['user-agent', 'accept']) {
+      // The player's identity, and the website a list says sent us (some free channels need it).
+      for (final h in const ['user-agent', 'accept', 'referer']) {
         final v = req.headers.value(h);
         if (v != null) up.headers.set(h, v);
       }

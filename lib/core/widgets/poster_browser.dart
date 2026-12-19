@@ -16,6 +16,7 @@ import '../catalog/stalker_groups.dart';
 import '../catalog/display_name.dart';
 import 'tag_chips.dart';
 import 'keep_scroll.dart';
+import 'fold_tab.dart';
 import 'side_scroll.dart';
 import 'skin_pill.dart';
 import '../../app/skins.dart';
@@ -70,6 +71,7 @@ class _PosterBrowserState extends State<PosterBrowser> {
   bool _showVideo = false; // right pane: video (true) or details (false)
   int _cols = 1;
   double _rowExtent = 300;
+  bool _folded = false; // the list beside the video, folded away with the tab on the line between them
   // Stalker: when one Stalker account is picked, browse by the portal's own categories.
   Map<String, Account> _acctObjs = {};
   List<StalkerGroup> _groups = []; // general groups of the portal's categories, for _catAcct
@@ -372,8 +374,10 @@ class _PosterBrowserState extends State<PosterBrowser> {
             final listW = (_guideW ?? (box.maxWidth * 0.32).clamp(320.0, 460.0).toDouble()).clamp(300.0, maxGuide).toDouble();
             return Row(
               children: [
-                SizedBox(width: listW, child: browser),
-                _dragHandle(box.maxWidth, listW),
+                // Folded away: kept alive off screen, so its search and scroll position are
+                // still there when it comes back.
+                Offstage(offstage: _folded, child: SizedBox(width: listW, child: browser)),
+                if (_folded) FoldedStrip(onTap: () => setState(() => _folded = false)) else _dragHandle(box.maxWidth, listW),
                 Expanded(child: panel),
               ],
             );
@@ -400,9 +404,10 @@ class _PosterBrowserState extends State<PosterBrowser> {
           () => _guideW = (current + d.delta.dx).clamp(300.0, max(300.0, total - 320)).toDouble(),
         ),
         onHorizontalDragEnd: (_) => _savePrefs(),
-        child: Container(
-          width: 9,
-          alignment: Alignment.center,
+        // No alignment here: that would let the Stack shrink to the grip's 5 px and clip the
+        // fold tab to a sliver you can barely click. Full width, the whole tab shows and clicks.
+        child: SizedBox(
+          width: kFoldLine,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -412,6 +417,8 @@ class _PosterBrowserState extends State<PosterBrowser> {
                 height: 44,
                 decoration: BoxDecoration(color: BMColors.dim, borderRadius: BorderRadius.circular(3)),
               ),
+              // Fold the list away (only ever on a click).
+              Positioned(top: 8, child: FoldTab(onTap: () => setState(() => _folded = true))),
             ],
           ),
         ),

@@ -309,6 +309,7 @@ class Skins {
   static const harvestFont = 'BerkshireSwash'; // Thanksgiving titles
   static const christmasLogo = 'assets/brand/logo_christmas.png'; // Santa hat and a candy cane
   static const christmasFont = 'MountainsOfChristmas'; // Christmas titles
+  static const newYearLogo = 'assets/brand/logo_newyear.png'; // the mango in gold 2027 party glasses
 
   /// Named sets a pack file can use (their art and code are built into the app).
   static const packLogos = {
@@ -316,9 +317,10 @@ class Skins {
     'halloween': halloweenLogo,
     'thanksgiving': thanksgivingLogo,
     'christmas': christmasLogo,
+    'newyear': newYearLogo,
   };
   static const packFonts = {'dripping': drippingFont, 'harvest': harvestFont, 'christmas': christmasFont};
-  static const holidayDecorations = {'thanksgiving', 'christmas'}; // beyond 'halloween', which has its own switch
+  static const holidayDecorations = {'thanksgiving', 'christmas', 'newyear'}; // beyond 'halloween', which has its own switch
 
   /// Holiday packs this app knows: the ones bundled in assets/packs, plus any the drop feed
   /// carries. Keyed by pack id.

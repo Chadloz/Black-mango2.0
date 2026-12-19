@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../core/services.dart';
 import '../../core/storage/database.dart';
 import '../../core/widgets/account_picker.dart';
+import '../../core/widgets/fold_tab.dart';
 import '../../core/widgets/tag_chips.dart';
 import '../../core/widgets/keep_scroll.dart';
 import '../../core/widgets/side_scroll.dart';
@@ -58,6 +59,7 @@ class _LiveScreenState extends State<LiveScreen> {
   bool _favOnly = false;
   StreamSubscription<Set<String>>? _favSub;
   double? _guideW; // guide width while playing, set by dragging the divider
+  bool _folded = false; // the guide folded away while playing, with the tab on the divider
 
   @override
   void initState() {
@@ -318,15 +320,22 @@ class _LiveScreenState extends State<LiveScreen> {
             final listW = cur == null
                 ? box.maxWidth
                 : (_guideW ?? (box.maxWidth * 0.3).clamp(280.0, 420.0).toDouble()).clamp(260.0, maxGuide).toDouble();
+            // Folded away (only while something plays): kept alive off screen, so the guide's
+            // search and scroll position are still there when it comes back.
+            final folded = _folded && cur != null;
             return Row(
               children: [
-                SizedBox(
-                  width: listW,
-                  child: Column(
-                    children: [_toolbar(compact: cur != null), _pills(), countLine, Expanded(child: _list(cur))],
+                Offstage(
+                  offstage: folded,
+                  child: SizedBox(
+                    width: listW,
+                    child: Column(
+                      children: [_toolbar(compact: cur != null), _pills(), countLine, Expanded(child: _list(cur))],
+                    ),
                   ),
                 ),
-                if (cur != null) _dragHandle(box.maxWidth, listW),
+                if (folded) FoldedStrip(onTap: () => setState(() => _folded = false)),
+                if (cur != null && !folded) _dragHandle(box.maxWidth, listW),
                 if (cur != null) Expanded(child: _PlayerArea(item: cur, acctNames: _acctNames)),
               ],
             );
@@ -455,9 +464,10 @@ class _LiveScreenState extends State<LiveScreen> {
           () => _guideW = (current + d.delta.dx).clamp(260.0, max(260.0, total - 320)).toDouble(),
         ),
         onHorizontalDragEnd: (_) => _savePrefs(),
-        child: Container(
-          width: 9,
-          alignment: Alignment.center,
+        // No alignment here: that would let the Stack shrink to the grip's 5 px and clip the
+        // fold tab to a sliver you can barely click. Full width, the whole tab shows and clicks.
+        child: SizedBox(
+          width: kFoldLine,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -467,6 +477,8 @@ class _LiveScreenState extends State<LiveScreen> {
                 height: 44,
                 decoration: BoxDecoration(color: BMColors.dim, borderRadius: BorderRadius.circular(3)),
               ),
+              // Fold the list away (only ever on a click).
+              Positioned(top: 8, child: FoldTab(onTap: () => setState(() => _folded = true))),
             ],
           ),
         ),

@@ -134,6 +134,8 @@ List<ItemsCompanion> buildM3uRows(String accountId, String text) {
       genre: Value(c.genre),
       country: Value(c.country),
       language: Value(c.language),
+      // The list's hints for playing it (identity, referring website) and its channel id.
+      extra: Value(e.extra),
     ));
   }
   return rows;
@@ -366,13 +368,17 @@ class CatalogService {
     try {
       final msg = await _load(a, minRows: minRows);
       debugPrint('[load] ${a.name}: finished in ${clock.elapsed.inSeconds} s. $msg');
+      _setFailure(a.id, null);
       return msg;
     } on LoadStopped catch (e) {
       debugPrint('[load] ${a.name}: stopped after ${clock.elapsed.inSeconds} s. $e');
       rethrow;
     } catch (e) {
       debugPrint('[load] ${a.name}: failed after ${clock.elapsed.inSeconds} s: $e');
-      rethrow;
+      // The card says so until a load works (its counts stay: a failed load keeps what you had),
+      // and the message says what an odd answer code means.
+      _setFailure(a.id, shortError(e));
+      throw BMError(plainError(e));
     } finally {
       _loadNames.remove(a.id);
       _stepOf.remove(a.id);
@@ -380,6 +386,27 @@ class CatalogService {
   }
 
   final _loadNames = <String, String>{}; // account id -> name, while it loads (for the log)
+
+  /// Bumps when an account's last load starts or stops counting as failed.
+  final failuresChanged = ValueNotifier<int>(0);
+
+  /// When an account's last load failed, and why in a few words. Null when it worked.
+  (DateTime, String)? lastFailure(String id) {
+    final raw = Prefs.getStr('load.failed.$id');
+    if (raw == null) return null;
+    try {
+      final m = jsonDecode(raw) as Map;
+      return (DateTime.fromMillisecondsSinceEpoch(m['at'] as int), '${m['why']}');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _setFailure(String id, String? why) {
+    if (why == null && Prefs.getStr('load.failed.$id') == null) return;
+    Prefs.setStr('load.failed.$id', why == null ? null : jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'why': why}));
+    failuresChanged.value++;
+  }
   final _stepOf = <String, (String, DateTime)>{}; // account id -> the step it's on, and since when
 
   Future<String> _load(Account a, {int? minRows}) async {

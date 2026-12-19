@@ -331,9 +331,9 @@ class _AccountStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final host = Uri.tryParse(account.server)?.host ?? '';
     final exp = Prefs.getInt('acct.${account.id}.exp');
-    return ValueListenableBuilder<int>(
-      valueListenable: Services.health.changes,
-      builder: (context, _, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Services.health.changes, Services.catalog.failuresChanged]),
+      builder: (context, _) {
         final h = Services.health;
         final parts = <Widget>[];
         final until = h.downUntil(host);
@@ -351,13 +351,52 @@ class _AccountStatus extends StatelessWidget {
           final color = days < 0 ? Colors.redAccent : (days < 7 ? Colors.amber : BMColors.dim);
           parts.add(Text(days < 0 ? 'Expired $label' : 'Expires $label', style: TextStyle(fontSize: 12, color: color)));
         }
-        if (parts.isEmpty) return const SizedBox.shrink();
+        // The last reload failed: say so until one works. The green line can stay next to it
+        // (both are true: something played earlier, and the reload didn't work).
+        final failed = Services.catalog.lastFailure(account.id);
+        if (parts.isEmpty && failed == null) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Wrap(spacing: 16, runSpacing: 4, children: parts),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (parts.isNotEmpty) Wrap(spacing: 16, runSpacing: 4, children: parts),
+              if (failed != null)
+                Padding(
+                  padding: EdgeInsets.only(top: parts.isEmpty ? 0 : 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Last reload failed (${_when(failed.$1)}): ${failed.$2}. Your saved channels are unchanged.',
+                          style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
+  }
+
+  /// "4:48 PM", or "Dec 13, 4:48 PM" when it wasn't today.
+  String _when(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final time = '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+    final now = DateTime.now();
+    final today = t.year == now.year && t.month == now.month && t.day == now.day;
+    return today ? time : '${_months[t.month - 1]} ${t.day}, $time';
   }
 }
 

@@ -10,7 +10,10 @@ it keeps on your computer, how updates are protected, and how to report a proble
 - **Free channel lists you choose to add** (Add Account > Free channels): public lists such as
   iptv-org, Free-TV, APSATTV and lists generated on GitHub (Pluto TV, Samsung TV Plus, Roku,
   Tubi), and the streams and logos those lists point to. Lists you've added refresh themselves
-  about once a day while the app is open.
+  about once a day while the app is open. When an iptv-org channel fails, the app also reads
+  iptv-org's full list for that channel's country, to find the channel's other links. When a list
+  says how a channel must be asked for (identify as a web browser, or name the website that sent
+  you), the app does that for that channel only.
 - **GitHub**, to check for app updates and holiday skin drops
   (`raw.githubusercontent.com/Chadloz/Black-mango2.0/updates/...`).
 
